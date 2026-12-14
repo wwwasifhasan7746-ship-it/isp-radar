@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">ISP Radar</string>
+    <string name="app_tagline">ISP &amp; Network Analyzer</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_wifi">Wi-Fi</string>
+    <string name="nav_nearby">Nearby</string>
+    <string name="nav_tracker">Tracker</string>
+    <string name="nav_isp">ISP</string>
+
+    <!-- Connection Statuses -->
+    <string name="status_wifi_connected">Wi-Fi Connected</string>
+    <string name="status_mobile_connected">Mobile Data Connected</string>
+    <string name="status_no_internet">No Internet Connection</string>
+    <string name="status_network_disconnected">Network Disconnected</string>
+
+    <!-- Dashboard Actions & Labels -->
+    <string name="action_run_again">Run Again</string>
+    <string name="action_view_saved_report">View Saved Report</string>
+    <string name="empty_saved_reports">No saved reports yet.</string>
+    <string name="action_start_speed_test">Start Speed Test</string>
+    <string name="action_report_isp">Report ISP</string>
+    <string name="action_router_login">Router Login</string>
+    <string name="action_compare_isps">Compare with Other ISPs</string>
+    <string name="action_add_ping_target">+ Add an IP or hostname</string>
+    <string name="value_unavailable">Unavailable</string>
+    <string name="value_permission_required">Permission Required</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_brand_logo">ISP Radar app icon</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_notifications">Network alerts and tracker</string>
+    <string name="cd_settings">Open Settings</string>
+
+    <!-- Remote Router Access -->
+    <string name="remote_router_access_title">Remote Router Access</string>
+    <string name="remote_router_access_subtitle">Phone-bridged ISP support tunnel</string>
+    <string name="remote_customer_title">Remote Router Login</string>
+    <string name="remote_customer_subtitle">Your ISP\'s support team can fix your router settings from their office - through this phone. Ask them for a 6-digit code.</string>
+    <string name="remote_customer_info">Only use a code your ISP gave you on their hotline. It works on this phone only.</string>
+    <string name="remote_customer_wifi_check">WiFi তে কানেক্ট আছে কিনা চেক করুন</string>
+    <string name="remote_action_retry">Retry</string>
+    <string name="remote_demo_mode_notice">Demo Mode: No real router found. Connect phone to real Router WiFi to test.</string>
+    <string name="remote_banner_connected">Support is connected - Tap to Disconnect</string>
+    <string name="remote_admin_title">Admin Panel</string>
+    <string name="remote_action_continue">Continue</string>
+    <string name="remote_action_cancel">Cancel</string>
+    <string name="remote_action_disconnect">Disconnect</string>
+    <string name="remote_action_generate_code">Generate 6-Digit Code</string>
+    <string name="remote_bluetooth_notice">Bluetooth is off — Remote Router Access uses Wi-Fi &amp; your phone tunnel instead.</string>
+    <string name="remote_bluetooth_not_now">Not now</string>
+</resources>
+

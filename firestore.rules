@@ -1,0 +1,283 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSessionCode(code) {
+      return code is string && code.matches('^[0-9]{6}$');
+    }
+
+    function isValidRemoteSession(data) {
+      return data.code is string &&
+             data.code.matches('^[0-9]{6}$') &&
+             data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             data.adminName is string &&
+             data.adminName.size() >= 1 &&
+             data.adminName.size() <= 80 &&
+             data.status in ['WAITING', 'CONNECTED', 'DISCONNECTED', 'EXPIRED'] &&
+             data.participantUids is list &&
+             data.participantUids.size() >= 1 &&
+             data.participantUids.size() <= 2 &&
+             data.participantUids[0] is string &&
+             data.participantUids[0] == data.adminUid &&
+             (data.participantUids.size() == 1 || data.participantUids[1] is string) &&
+             data.expiresAtEpochMs is int &&
+             data.expiresAtEpochMs > 0 &&
+             data.sessionDeadlineEpochMs is int &&
+             data.sessionDeadlineEpochMs >= 0 &&
+             (!('customerUid' in data) || (data.customerUid is string && data.customerUid.size() >= 1 && data.customerUid.size() <= 128)) &&
+             (!('customerName' in data) || (data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80)) &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 32)) &&
+             (!('routerGatewayIp' in data) || (data.routerGatewayIp is string && data.routerGatewayIp.size() <= 64)) &&
+             (!('routerBrand' in data) || (data.routerBrand is string && data.routerBrand.size() <= 40)) &&
+             (!('routerFound' in data) || data.routerFound is bool) &&
+             (!('wifiSsid' in data) || (data.wifiSsid is string && data.wifiSsid.size() <= 64)) &&
+             (!('wifiSignalDbm' in data) || (data.wifiSignalDbm is int && data.wifiSignalDbm >= -150 && data.wifiSignalDbm <= 0)) &&
+             (!('phoneModel' in data) || (data.phoneModel is string && data.phoneModel.size() <= 80)) &&
+             (!('tunnelEndpoint' in data) || (data.tunnelEndpoint is string && data.tunnelEndpoint.size() <= 160)) &&
+             (!('lastActionSummary' in data) || (data.lastActionSummary is string && data.lastActionSummary.size() <= 240)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLogEntry(data) {
+      return data.sessionCode is string &&
+             data.sessionCode.matches('^[0-9]{6}$') &&
+             data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             data.adminName is string &&
+             data.adminName.size() >= 1 &&
+             data.adminName.size() <= 80 &&
+             data.actorUid is string &&
+             data.actorUid.size() >= 1 &&
+             data.actorUid.size() <= 128 &&
+             data.participantUids is list &&
+             data.participantUids.size() >= 1 &&
+             data.participantUids.size() <= 2 &&
+             data.participantUids[0] is string &&
+             (data.participantUids.size() == 1 || data.participantUids[1] is string) &&
+             data.action is string &&
+             data.action.size() >= 1 &&
+             data.action.size() <= 64 &&
+             data.whatChanged is string &&
+             data.whatChanged.size() >= 1 &&
+             data.whatChanged.size() <= 240 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidTunnelFrame(data) {
+      return data.sessionCode is string &&
+             data.sessionCode.matches('^[0-9]{6}$') &&
+             data.senderUid is string &&
+             data.senderUid.size() >= 1 &&
+             data.senderUid.size() <= 128 &&
+             data.participantUids is list &&
+             data.participantUids.size() == 2 &&
+             data.participantUids[0] is string &&
+             data.participantUids[1] is string &&
+             data.direction in ['ADMIN_TO_PHONE', 'PHONE_TO_ADMIN'] &&
+             data.actionType in ['FETCH_PAGE', 'SET_PPPOE', 'SET_WIFI', 'REBOOT', 'CUSTOM_GET'] &&
+             data.targetPath is string &&
+             data.targetPath.size() >= 1 &&
+             data.targetPath.size() <= 128 &&
+             data.payload is string &&
+             data.payload.size() <= 4000 &&
+             data.frameStatus in ['PENDING', 'DONE', 'ERROR'] &&
+             data.httpCode is int &&
+             data.httpCode >= 0 &&
+             data.httpCode <= 999 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /remote_sessions/{sessionCode} {
+      allow get: if isSignedIn() &&
+                    isValidSessionCode(sessionCode) &&
+                    (existing().status == 'WAITING' || request.auth.uid in existing().participantUids);
+
+      allow list: if isSignedIn() && request.auth.uid in existing().participantUids;
+
+      allow create: if isSignedIn() &&
+                       isValidSessionCode(sessionCode) &&
+                       isValidRemoteSession(incoming()) &&
+                       incoming().code == sessionCode &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().status == 'WAITING' &&
+                       incoming().sessionDeadlineEpochMs == 0 &&
+                       incoming().participantUids.size() == 1 &&
+                       incoming().participantUids[0] == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'code', 'adminUid', 'adminName', 'status',
+                         'participantUids', 'expiresAtEpochMs', 'sessionDeadlineEpochMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'code', 'adminUid', 'adminName', 'status',
+                         'participantUids', 'expiresAtEpochMs', 'sessionDeadlineEpochMs',
+                         'lastActionSummary', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidSessionCode(sessionCode) &&
+                       isValidRemoteSession(incoming()) &&
+                       incoming().code == existing().code &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().adminName == existing().adminName &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().expiresAtEpochMs == existing().expiresAtEpochMs &&
+                       (
+                         // Action 1: Customer accepts & joins WAITING session with auto-discovered router info
+                         (
+                           existing().status == 'WAITING' &&
+                           incoming().status == 'CONNECTED' &&
+                           incoming().customerUid == request.auth.uid &&
+                           ('customerName' in incoming()) &&
+                           ('customerPhone' in incoming()) &&
+                           ('routerGatewayIp' in incoming()) &&
+                           ('tunnelEndpoint' in incoming()) &&
+                           incoming().sessionDeadlineEpochMs > 0 &&
+                           incoming().participantUids.size() == 2 &&
+                           incoming().participantUids[0] == existing().adminUid &&
+                           incoming().participantUids[1] == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'customerUid', 'customerName', 'customerPhone',
+                             'routerGatewayIp', 'routerBrand', 'routerFound', 'wifiSsid',
+                             'wifiSignalDbm', 'phoneModel', 'tunnelEndpoint', 'participantUids',
+                             'sessionDeadlineEpochMs', 'lastActionSummary', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 2: Participant updates router probe / manual gateway / tunnel summary while CONNECTED
+                         (
+                           existing().status == 'CONNECTED' &&
+                           incoming().status == 'CONNECTED' &&
+                           request.auth.uid in existing().participantUids &&
+                           incoming().participantUids == existing().participantUids &&
+                           incoming().sessionDeadlineEpochMs == existing().sessionDeadlineEpochMs &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'routerGatewayIp', 'routerBrand', 'routerFound',
+                             'tunnelEndpoint', 'lastActionSummary', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 3: Participant disconnects or expires active/waiting session (terminal lock)
+                         (
+                           existing().status in ['WAITING', 'CONNECTED'] &&
+                           incoming().status in ['DISCONNECTED', 'EXPIRED'] &&
+                           request.auth.uid in existing().participantUids &&
+                           incoming().participantUids == existing().participantUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'lastActionSummary', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /audit_logs/{logId} {
+        allow get: if isSignedIn() &&
+                      isValidSessionCode(sessionCode) &&
+                      isValidId(logId) &&
+                      request.auth.uid in existing().participantUids;
+
+        allow list: if isSignedIn() && request.auth.uid in existing().participantUids;
+
+        allow create: if isSignedIn() &&
+                         isValidSessionCode(sessionCode) &&
+                         isValidId(logId) &&
+                         isValidAuditLogEntry(incoming()) &&
+                         incoming().sessionCode == sessionCode &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'sessionCode', 'adminUid', 'adminName', 'actorUid',
+                           'participantUids', 'action', 'whatChanged', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'sessionCode', 'adminUid', 'adminName', 'actorUid',
+                           'participantUids', 'action', 'whatChanged', 'createdAt'
+                         ]) &&
+                         exists(/databases/$(database)/documents/remote_sessions/$(sessionCode)) &&
+                         incoming().adminUid == get(/databases/$(database)/documents/remote_sessions/$(sessionCode)).data.adminUid &&
+                         incoming().participantUids == get(/databases/$(database)/documents/remote_sessions/$(sessionCode)).data.participantUids &&
+                         request.auth.uid in get(/databases/$(database)/documents/remote_sessions/$(sessionCode)).data.participantUids;
+
+        allow update, delete: if false;
+      }
+
+      match /tunnel_frames/{frameId} {
+        allow get: if isSignedIn() &&
+                      isValidSessionCode(sessionCode) &&
+                      isValidId(frameId) &&
+                      request.auth.uid in existing().participantUids;
+
+        allow list: if isSignedIn() && request.auth.uid in existing().participantUids;
+
+        allow create: if isSignedIn() &&
+                         isValidSessionCode(sessionCode) &&
+                         isValidId(frameId) &&
+                         isValidTunnelFrame(incoming()) &&
+                         incoming().sessionCode == sessionCode &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'sessionCode', 'senderUid', 'participantUids', 'direction',
+                           'actionType', 'targetPath', 'payload', 'frameStatus',
+                           'httpCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'sessionCode', 'senderUid', 'participantUids', 'direction',
+                           'actionType', 'targetPath', 'payload', 'frameStatus',
+                           'httpCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         exists(/databases/$(database)/documents/remote_sessions/$(sessionCode)) &&
+                         get(/databases/$(database)/documents/remote_sessions/$(sessionCode)).data.status == 'CONNECTED' &&
+                         incoming().participantUids == get(/databases/$(database)/documents/remote_sessions/$(sessionCode)).data.participantUids &&
+                         request.auth.uid in get(/databases/$(database)/documents/remote_sessions/$(sessionCode)).data.participantUids;
+
+        allow update: if isSignedIn() &&
+                         isValidSessionCode(sessionCode) &&
+                         isValidId(frameId) &&
+                         isValidTunnelFrame(incoming()) &&
+                         request.auth.uid in existing().participantUids &&
+                         existing().frameStatus == 'PENDING' &&
+                         incoming().frameStatus in ['DONE', 'ERROR'] &&
+                         incoming().sessionCode == existing().sessionCode &&
+                         incoming().senderUid == existing().senderUid &&
+                         incoming().participantUids == existing().participantUids &&
+                         incoming().direction == existing().direction &&
+                         incoming().actionType == existing().actionType &&
+                         incoming().targetPath == existing().targetPath &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'payload', 'frameStatus', 'httpCode', 'updatedAt'
+                         ]);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

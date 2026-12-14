@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "RemoteSession": {
+      "title": "RemoteSession",
+      "description": "One-time 6-digit remote router access session signaling, auto-discovered router info, and status document.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "6-digit numeric one-time session code matching document ID."
+        },
+        "adminUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the ISP support admin who generated the code."
+        },
+        "adminName": {
+          "type": "string",
+          "description": "Display name of the ISP support admin."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "CONNECTED", "DISCONNECTED", "EXPIRED"],
+          "description": "Current lifecycle status of the remote session."
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Bounded list of authorized UIDs (adminUid, and customerUid once joined)."
+        },
+        "expiresAtEpochMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the 6-digit OTP expires (10 minutes from creation)."
+        },
+        "sessionDeadlineEpochMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the active session auto-disconnects (30 minutes from join)."
+        },
+        "customerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer who pressed Continue."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Display name of the customer."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Contact phone number or identifier provided by the customer."
+        },
+        "routerGatewayIp": {
+          "type": "string",
+          "description": "Auto-detected RFC1918 router gateway IP on the customer's Wi-Fi network (or manual admin override)."
+        },
+        "routerBrand": {
+          "type": "string",
+          "description": "Auto-detected router brand (TP-Link, Tenda, Xiaomi, Huawei, ZTE, Netis, D-Link, Cudy, Mercusys, Generic)."
+        },
+        "routerFound": {
+          "type": "boolean",
+          "description": "Whether the customer's router responded to the gateway probe."
+        },
+        "wifiSsid": {
+          "type": "string",
+          "description": "Customer's connected Wi-Fi SSID."
+        },
+        "wifiSignalDbm": {
+          "type": "integer",
+          "description": "Customer's Wi-Fi signal strength in dBm."
+        },
+        "phoneModel": {
+          "type": "string",
+          "description": "Customer phone device model."
+        },
+        "tunnelEndpoint": {
+          "type": "string",
+          "description": "WebSocket bridge endpoint advertised by the customer's phone."
+        },
+        "lastActionSummary": {
+          "type": "string",
+          "description": "Redacted summary of the latest session or router event (never stores passwords)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "code",
+        "adminUid",
+        "adminName",
+        "status",
+        "participantUids",
+        "expiresAtEpochMs",
+        "sessionDeadlineEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RemoteAuditLogEntry": {
+      "title": "RemoteAuditLogEntry",
+      "description": "Immutable redacted audit log entry recording admin name, timestamp, and what changed without secrets.",
+      "type": "object",
+      "properties": {
+        "sessionCode": {
+          "type": "string",
+          "description": "Parent 6-digit session code."
+        },
+        "adminUid": {
+          "type": "string",
+          "description": "Parent session admin UID."
+        },
+        "adminName": {
+          "type": "string",
+          "description": "Display name of the admin responsible for the action."
+        },
+        "actorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the participant recording this audit event."
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Denormalized participant UIDs matching parent session."
+        },
+        "action": {
+          "type": "string",
+          "description": "Short machine-readable audit action label."
+        },
+        "whatChanged": {
+          "type": "string",
+          "description": "Human-readable redacted summary of what changed (never includes passwords)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "sessionCode",
+        "adminUid",
+        "adminName",
+        "actorUid",
+        "participantUids",
+        "action",
+        "whatChanged",
+        "createdAt"
+      ]
+    },
+    "RemoteTunnelFrame": {
+      "title": "RemoteTunnelFrame",
+      "description": "Signaled tunnel request/response frame relayed through customer phone bridge without persisted credentials.",
+      "type": "object",
+      "properties": {
+        "sessionCode": {
+          "type": "string",
+          "description": "Parent 6-digit session code."
+        },
+        "senderUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the participant sending the frame."
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Denormalized participant UIDs matching parent session."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["ADMIN_TO_PHONE", "PHONE_TO_ADMIN"],
+          "description": "Direction of the tunnel frame."
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["FETCH_PAGE", "SET_PPPOE", "SET_WIFI", "REBOOT", "CUSTOM_GET"],
+          "description": "Requested router bridge operation."
+        },
+        "targetPath": {
+          "type": "string",
+          "description": "Relative router HTTP path such as / or /cgi-bin/luci."
+        },
+        "payload": {
+          "type": "string",
+          "description": "Sanitized non-secret frame payload or HTML/status preview."
+        },
+        "frameStatus": {
+          "type": "string",
+          "enum": ["PENDING", "DONE", "ERROR"],
+          "description": "Processing state of this tunnel frame."
+        },
+        "httpCode": {
+          "type": "integer",
+          "description": "HTTP status code returned by the local router gateway."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "sessionCode",
+        "senderUid",
+        "participantUids",
+        "direction",
+        "actionType",
+        "targetPath",
+        "payload",
+        "frameStatus",
+        "httpCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/remote_sessions/{sessionCode}": {
+      "schema": { "$ref": "#/entities/RemoteSession" },
+      "description": "6-digit one-time remote router access session documents."
+    },
+    "/remote_sessions/{sessionCode}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/RemoteAuditLogEntry" },
+      "description": "Immutable redacted audit trail for each remote router session."
+    },
+    "/remote_sessions/{sessionCode}/tunnel_frames/{frameId}": {
+      "schema": { "$ref": "#/entities/RemoteTunnelFrame" },
+      "description": "Tunnel command and response frames between support admin and customer phone bridge."
+    }
+  }
+}

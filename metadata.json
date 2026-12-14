@@ -1,0 +1,6 @@
+{
+  "name": "ISP Radar",
+  "description": "ISP & Network Analyzer — Android-first light dashboard with real connectivity, Wi-Fi, DNS, ping, and ISP diagnostics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

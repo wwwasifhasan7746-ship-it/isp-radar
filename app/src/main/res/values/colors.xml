@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="light_bg_main">#FFF1F3F8</color>
+    <color name="light_bg_card">#FFFFFFFF</color>
+    <color name="light_bg_secondary">#FFF7F9FC</color>
+    <color name="primary_blue">#FF2878F0</color>
+    <color name="secondary_cyan">#FF16B8C4</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
